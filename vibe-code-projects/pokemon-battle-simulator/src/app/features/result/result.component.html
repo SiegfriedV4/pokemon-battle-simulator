@@ -1,0 +1,84 @@
+@if (!battle.winner()) {
+  <div class="result-page">
+    <p class="no-battle">No battle data found.</p>
+    <button class="btn btn-primary" (click)="onPlayAgain()">← Pick a Pokémon</button>
+  </div>
+} @else {
+  <div class="result-page animate-fade-in">
+
+    <!-- ── Outcome banner ──────────────────────────────────────── -->
+    <div class="outcome-banner" [class.win]="isWin()" [class.lose]="!isWin()">
+      <span class="outcome-icon">{{ isWin() ? '🏆' : '💀' }}</span>
+      <h1 class="outcome-title">{{ isWin() ? 'Victory!' : 'Defeated!' }}</h1>
+      <p class="outcome-sub">
+        {{ isWin()
+          ? formatName(player()!.pokemon.name) + ' defeated ' + formatName(cpu()!.pokemon.name) + '!'
+          : formatName(cpu()!.pokemon.name) + ' was too strong this time.' }}
+      </p>
+    </div>
+
+    <!-- ── Pokemon cards ──────────────────────────────────────── -->
+    <div class="fighters-row">
+
+      <!-- Player -->
+      <div class="fighter-card" [class.winner-card]="isWin()" [class.loser-card]="!isWin()">
+        <span class="fighter-label">You</span>
+        <img class="fighter-sprite" [class.fainted]="!isWin()"
+             [src]="player()!.pokemon.officialArt || player()!.pokemon.sprite"
+             [alt]="player()!.pokemon.name" />
+        <h3 class="fighter-name">{{ formatName(player()!.pokemon.name) }}</h3>
+        <div class="fighter-types">
+          @for (type of player()!.pokemon.types; track type) {
+            <span class="type-badge type-{{ type }}">{{ type }}</span>
+          }
+        </div>
+        <div class="fighter-hp">
+          HP remaining: <strong>{{ player()!.currentHp }} / {{ player()!.maxHp }}</strong>
+          ({{ hpPercent(player()!.currentHp, player()!.maxHp) }}%)
+        </div>
+      </div>
+
+      <div class="vs-divider">VS</div>
+
+      <!-- CPU -->
+      <div class="fighter-card" [class.winner-card]="!isWin()" [class.loser-card]="isWin()">
+        <span class="fighter-label">CPU</span>
+        <img class="fighter-sprite" [class.fainted]="isWin()"
+             [src]="cpu()!.pokemon.officialArt || cpu()!.pokemon.sprite"
+             [alt]="cpu()!.pokemon.name" />
+        <h3 class="fighter-name">{{ formatName(cpu()!.pokemon.name) }}</h3>
+        <div class="fighter-types">
+          @for (type of cpu()!.pokemon.types; track type) {
+            <span class="type-badge type-{{ type }}">{{ type }}</span>
+          }
+        </div>
+        <div class="fighter-hp">
+          HP remaining: <strong>{{ cpu()!.currentHp }} / {{ cpu()!.maxHp }}</strong>
+          ({{ hpPercent(cpu()!.currentHp, cpu()!.maxHp) }}%)
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ── Battle log summary ─────────────────────────────────── -->
+    <div class="log-summary">
+      <h3 class="log-summary-title">Battle Summary</h3>
+      <div class="log-scroll">
+        @for (entry of battle.log(); track $index) {
+          <div class="log-line log-{{ entry.type }}">{{ entry.message }}</div>
+        }
+      </div>
+    </div>
+
+    <!-- ── Actions ────────────────────────────────────────────── -->
+    <div class="result-actions">
+      <button class="btn btn-secondary" (click)="onPlayAgain()">
+        🔄 Pick New Pokémon
+      </button>
+      <button class="btn btn-primary" (click)="onRematch()">
+        ⚔️ Rematch
+      </button>
+    </div>
+
+  </div>
+}

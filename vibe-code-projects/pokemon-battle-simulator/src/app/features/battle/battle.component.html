@@ -1,0 +1,138 @@
+<!-- Loading state -->
+@if (isLoading()) {
+  <div class="battle-loading">
+    <div class="battle-loading-spinner"></div>
+    <p>Preparing battle…</p>
+  </div>
+}
+
+<!-- Battle intro animation — shown before controls unlock -->
+@if (!isLoading() && showIntro() && battle.player() && battle.cpu()) {
+  <app-battle-intro
+    [player]="battle.player()!.pokemon"
+    [cpu]="battle.cpu()!.pokemon"
+    (introDone)="onIntroDone()"
+  />
+}
+
+<!-- Battle arena -->
+@if (!isLoading() && battle.player() && battle.cpu()) {
+  <div class="arena" [class.battle-over]="!!battle.winner()">
+
+    <!-- Screen flash overlay (red tint on player hit, blue on cpu hit) -->
+    @if (screenFlash()) {
+      <div class="screen-flash" [class]="'flash-' + screenFlash()"></div>
+    }
+
+    <!-- Mute button -->
+    <button class="btn-mute" (click)="onToggleMute()" [title]="isMuted() ? 'Unmute' : 'Mute'">
+      {{ isMuted() ? '🔇' : '🔊' }}
+    </button>
+
+    <!-- ── TOP: CPU side ─────────────────────────────────────────── -->
+    <div class="side side-cpu">
+      <div class="fighter-info fighter-info-cpu">
+        <app-health-bar
+          [name]="formatName(battle.cpu()!.pokemon.name)"
+          [currentHp]="battle.cpu()!.currentHp"
+          [maxHp]="battle.cpu()!.maxHp"
+        />
+      </div>
+      <div class="sprite-area sprite-area-cpu">
+        <app-pokemon-sprite
+          [spriteUrl]="battle.cpu()!.pokemon.sprite"
+          [name]="battle.cpu()!.pokemon.name"
+          [isFainted]="battle.cpu()!.isFainted"
+          [isShaking]="cpuShaking()"
+          [isPlayer]="false"
+        />
+        <!-- Floating damage numbers — CPU side -->
+        @for (f of damageFloats(); track f.id) {
+          @if (f.side === 'cpu') {
+            <div class="dmg-float" [class]="f.cls">
+              {{ f.cls === 'dmg-miss' ? 'Miss!' : '-' + f.value }}
+            </div>
+          }
+        }
+        @if (cpuThinking()) {
+          <div class="thinking-bubble">thinking…</div>
+        }
+      </div>
+    </div>
+
+    <!-- ── BOTTOM: Player side ────────────────────────────────────── -->
+    <div class="side side-player">
+      <div class="sprite-area sprite-area-player">
+        <app-pokemon-sprite
+          [spriteUrl]="battle.player()!.pokemon.backSprite"
+          [name]="battle.player()!.pokemon.name"
+          [isFainted]="battle.player()!.isFainted"
+          [isShaking]="playerShaking()"
+          [isPlayer]="true"
+        />
+        <!-- Floating damage numbers — player side -->
+        @for (f of damageFloats(); track f.id) {
+          @if (f.side === 'player') {
+            <div class="dmg-float" [class]="f.cls">
+              {{ f.cls === 'dmg-miss' ? 'Miss!' : '-' + f.value }}
+            </div>
+          }
+        }
+      </div>
+      <div class="fighter-info fighter-info-player">
+        <app-health-bar
+          [name]="formatName(battle.player()!.pokemon.name)"
+          [currentHp]="battle.player()!.currentHp"
+          [maxHp]="battle.player()!.maxHp"
+        />
+      </div>
+    </div>
+
+    <!-- ── CONTROLS ───────────────────────────────────────────────── -->
+    <div class="controls">
+      <app-battle-log [log]="battle.log()" />
+
+      <div class="action-area">
+        @if (battle.winner()) {
+          <div class="battle-result-banner" [class.win]="battle.winner() === 'player'" [class.lose]="battle.winner() === 'cpu'">
+            @if (battle.winner() === 'player') { 🏆 You won! Heading to results… }
+            @else { 💀 You lost! Heading to results… }
+          </div>
+        } @else if (showIntro()) {
+          <div class="waiting-msg"><span>Get ready…</span></div>
+        } @else if (battle.phase() === 'player-switch') {
+          <div class="switch-area">
+            <p class="switch-prompt">Choose your next Pokémon!</p>
+            <div class="bench-grid">
+              @for (fighter of battle.playerTeam(); track fighter.pokemon.id; let i = $index) {
+                @if (!fighter.isFainted) {
+                  <button class="bench-card" (click)="onSwitch(i)">
+                    <img class="bench-sprite" [src]="fighter.pokemon.sprite" [alt]="fighter.pokemon.name" />
+                    <span class="bench-name">{{ formatName(fighter.pokemon.name) }}</span>
+                    <span class="bench-hp">{{ fighter.currentHp }}/{{ fighter.maxHp }}</span>
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        } @else if (battle.phase() === 'player-turn' && !isAnimating()) {
+          <app-move-buttons
+            [moves]="battle.player()!.moves"
+            [disabled]="false"
+            (moveSelected)="onMoveSelected($event)"
+          />
+        } @else {
+          <div class="waiting-msg">
+            <div class="waiting-spinner"></div>
+            <span>{{ cpuThinking() ? formatName(battle.cpu()!.pokemon.name) + ' is choosing…' : 'Attacking…' }}</span>
+          </div>
+        }
+      </div>
+
+      @if (!battle.winner() && !showIntro()) {
+        <button class="btn-flee" (click)="onFlee()">↩ Run away</button>
+      }
+    </div>
+
+  </div>
+}

@@ -1,0 +1,287 @@
+<div class="select-page">
+
+  <!-- ── HEADER ───────────────────────────────────────────────── -->
+  <header class="select-header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⚔️</span>
+        <span class="logo-text">Pokémon Battle Simulator</span>
+      </div>
+      <p class="header-sub">Build your team of 6 and enter the arena</p>
+    </div>
+  </header>
+
+  <!-- ── OPPONENT BANNER ───────────────────────────────────────── -->
+  <div class="opponent-banner">
+    <div class="opponent-inner">
+      <span class="opp-label">⚔️ Opponent</span>
+
+      @if (isLoadingCpu()) {
+        <div class="opp-loading">
+          <div class="opp-spinner"></div>
+          <span>Building opponent team of 6…</span>
+        </div>
+      } @else if (cpuLead()) {
+        <div class="opp-card animate-fade-in">
+          <img class="opp-sprite" [src]="cpuLead()!.pokemon.sprite" [alt]="cpuLead()!.pokemon.name" />
+          <div class="opp-info">
+            <span class="opp-name">{{ formatName(cpuLead()!.pokemon.name) }}</span>
+            <div class="opp-types">
+              @for (type of cpuLead()!.pokemon.types; track type) {
+                <span class="type-badge type-{{ type }}">{{ type }}</span>
+              }
+            </div>
+          </div>
+          <div class="opp-mystery">
+            @for (n of [1,2,3,4,5]; track n) {
+              <div class="opp-mystery-ball"></div>
+            }
+            <span class="opp-mystery-label">+5 unknown</span>
+          </div>
+        </div>
+      }
+
+      <!-- Quick random battle -->
+      <button class="btn btn-quick-battle"
+              [disabled]="isLoadingCpu() || isLoadingRandom()"
+              (click)="onQuickBattle()">
+        @if (isLoadingRandom()) {
+          <span class="quick-spinner"></span> Generating…
+        } @else {
+          ⚡ Quick Random Battle
+        }
+      </button>
+    </div>
+  </div>
+
+  <!-- ── MAIN LAYOUT ───────────────────────────────────────────── -->
+  <main class="select-main">
+
+    <!-- LEFT: search + grid -->
+    <section class="panel panel-list">
+
+      <div class="search-bar">
+        <div class="search-input-wrap">
+          <span class="search-icon">🔍</span>
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search by name or number…"
+            [value]="searchQuery()"
+            (input)="onSearchInput($any($event.target).value)"
+            (keydown.enter)="onSearchSubmit()"
+            autocomplete="off"
+          />
+          @if (isSearching()) { <span class="search-spinner"></span> }
+        </div>
+        <button class="btn btn-random" (click)="onRandom()" title="Pick random">
+          🎲 Random
+        </button>
+      </div>
+
+      @if (error()) {
+        <div class="error-msg">⚠️ {{ error() }}</div>
+      }
+
+      <div class="pokemon-grid">
+        @if (isLoadingList()) {
+          @for (n of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]; track n) {
+            <div class="poke-card skeleton"></div>
+          }
+        } @else {
+          @for (item of list(); track item.id) {
+            <button class="poke-card"
+                    [class.selected]="isPreviewing(item)"
+                    [class.in-team]="isInTeam(item)"
+                    (click)="onListItemClick(item)">
+              <img class="poke-card-img" [src]="item.sprite" [alt]="item.name" loading="lazy" />
+              <span class="poke-card-name">{{ formatName(item.name) }}</span>
+              <span class="poke-card-id">#{{ item.id }}</span>
+              @if (isInTeam(item)) { <span class="in-team-badge">✓</span> }
+            </button>
+          }
+        }
+      </div>
+
+      <div class="pagination">
+        <button class="btn btn-page" (click)="prevPage()" [disabled]="currentPage() === 0">← Prev</button>
+        <span class="page-info">Page {{ currentPage() + 1 }}</span>
+        <button class="btn btn-page" (click)="nextPage()">Next →</button>
+      </div>
+    </section>
+
+    <!-- RIGHT: team slots + preview -->
+    <section class="panel panel-right">
+
+      <!-- Team -->
+      <div class="team-section">
+        <div class="team-header">
+          <h3 class="team-title">Your Team</h3>
+          <span class="team-count">{{ playerTeam().length }} / 6</span>
+        </div>
+
+        <div class="team-slots">
+          @for (entry of playerTeam(); track entry.pokemon.id; let i = $index) {
+            <div class="team-slot filled">
+              <img class="team-slot-sprite" [src]="entry.pokemon.sprite" [alt]="entry.pokemon.name" />
+              <div class="team-slot-info">
+                <span class="team-slot-name">{{ formatName(entry.pokemon.name) }}</span>
+                <div class="team-slot-types">
+                  @for (type of entry.pokemon.types; track type) {
+                    <span class="type-badge type-{{ type }}">{{ type }}</span>
+                  }
+                </div>
+              </div>
+              <button class="team-slot-remove" (click)="onRemoveFromTeam(i)" title="Remove from team">✕</button>
+            </div>
+          }
+          @for (n of emptySlots(); track n) {
+            <div class="team-slot empty">
+              <span class="team-slot-empty-icon">+</span>
+              <span class="team-slot-empty-label">Empty slot</span>
+            </div>
+          }
+        </div>
+
+        <div class="team-actions">
+          @if (!teamFull()) {
+            <button class="btn btn-fill-random"
+                    [disabled]="isLoadingRandom()"
+                    (click)="onRandomizeTeam()">
+              @if (isLoadingRandom()) {
+                <span class="quick-spinner"></span>
+              } @else {
+                🎲
+              }
+              Fill {{ emptySlots().length }} slot{{ emptySlots().length !== 1 ? 's' : '' }} randomly
+            </button>
+          }
+          <button class="btn btn-battle"
+                  [disabled]="!canBattle()"
+                  (click)="onBattle()">
+            @if (isLoadingCpu()) {
+              <span class="search-spinner" style="position:static;border-color:rgba(255,255,255,0.3);border-top-color:white;margin-right:6px"></span> Building opponent…
+            } @else if (playerTeam().length === 0) {
+              Pick at least 1 Pokémon to battle
+            } @else {
+              ⚔️ Start Battle! ({{ playerTeam().length }} vs 6)
+            }
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <!-- Preview panel -->
+      @if (isLoadingPreview()) {
+        <div class="detail-empty">
+          <div class="opp-spinner"></div>
+          <p>Loading…</p>
+        </div>
+      } @else if (!preview()) {
+        <div class="detail-empty">
+          <span class="detail-empty-icon">👆</span>
+          <p>Click any Pokémon to preview it</p>
+        </div>
+      } @else {
+        <div class="detail-card animate-fade-in">
+
+          <div class="detail-sprite-wrap">
+            <img class="detail-sprite"
+                 [src]="preview()!.pokemon.officialArt || preview()!.pokemon.sprite"
+                 [alt]="preview()!.pokemon.name" />
+          </div>
+
+          <div class="detail-name-row">
+            <h2 class="detail-name">{{ formatName(preview()!.pokemon.name) }}</h2>
+            <span class="detail-id">#{{ preview()!.pokemon.id }}</span>
+          </div>
+
+          <div class="detail-types">
+            @for (type of preview()!.pokemon.types; track type) {
+              <span class="type-badge type-{{ type }}">{{ type }}</span>
+            }
+          </div>
+
+          <!-- Stats -->
+          <div class="detail-stats">
+            <h3 class="stats-title">Base Stats</h3>
+            @for (stat of [
+              { label: 'HP',   value: preview()!.pokemon.stats.hp },
+              { label: 'ATK',  value: preview()!.pokemon.stats.attack },
+              { label: 'DEF',  value: preview()!.pokemon.stats.defense },
+              { label: 'SP.A', value: preview()!.pokemon.stats.specialAttack },
+              { label: 'SP.D', value: preview()!.pokemon.stats.specialDefense },
+              { label: 'SPD',  value: preview()!.pokemon.stats.speed }
+            ]; track stat.label) {
+              <div class="stat-row">
+                <span class="stat-label">{{ stat.label }}</span>
+                <div class="stat-bar-wrap">
+                  <div class="stat-bar"
+                       [style.width.%]="getStatBar(stat.value)"
+                       [style.background]="getStatColour(stat.value)"></div>
+                </div>
+                <span class="stat-value">{{ stat.value }}</span>
+              </div>
+            }
+          </div>
+
+          <!-- Moves -->
+          <div class="detail-moves">
+            <h3 class="stats-title">Moves</h3>
+            <div class="moves-grid">
+              @for (move of preview()!.moves; track move.name) {
+                <div class="move-pill">
+                  <span class="move-pill-name">{{ move.displayName }}</span>
+                  <span class="move-pill-type type-badge type-{{ move.type }}">{{ move.type }}</span>
+                  <span class="move-pill-power">{{ move.power > 0 ? move.power + ' PWR' : 'Status' }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- Type matchup vs CPU lead -->
+          @if (cpuLead() && yourAttackMatchups().length) {
+            <div class="matchup-section">
+              <h3 class="stats-title">Matchup vs their lead ({{ formatName(cpuLead()!.pokemon.name) }})</h3>
+              <div class="matchup-group">
+                <div class="matchup-group-label">Your attacks →</div>
+                @for (row of yourAttackMatchups(); track row.attackerType) {
+                  <div class="matchup-row matchup-{{ multClass(row.multiplier) }}">
+                    <span class="type-badge type-{{ row.attackerType }}">{{ row.attackerType }}</span>
+                    <span class="matchup-arrow">→</span>
+                    <span class="matchup-icon">{{ row.icon }}</span>
+                    <span class="matchup-label">{{ row.label }}</span>
+                  </div>
+                }
+              </div>
+              <div class="matchup-group">
+                <div class="matchup-group-label">Their attacks →</div>
+                @for (row of theirAttackMatchups(); track row.attackerType) {
+                  <div class="matchup-row matchup-{{ multClass(row.multiplier) }}">
+                    <span class="type-badge type-{{ row.attackerType }}">{{ row.attackerType }}</span>
+                    <span class="matchup-arrow">→</span>
+                    <span class="matchup-icon">{{ row.icon }}</span>
+                    <span class="matchup-label">{{ row.label }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Add / already in team -->
+          <button class="btn btn-add-team"
+                  [disabled]="teamFull() || previewInTeam()"
+                  (click)="onAddToTeam()">
+            @if (previewInTeam()) { ✓ Already in team }
+            @else if (teamFull()) { Team is full (6/6) }
+            @else { + Add to Team }
+          </button>
+
+        </div>
+      }
+
+    </section>
+
+  </main>
+</div>

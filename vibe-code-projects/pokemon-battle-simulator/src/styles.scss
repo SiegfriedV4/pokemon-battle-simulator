@@ -1,0 +1,230 @@
+/* ═══════════════════════════════════════════
+   POKÉMON BATTLE SIMULATOR — GLOBAL THEME
+   ═══════════════════════════════════════════ */
+
+// ── Colour Palette ──────────────────────────
+:root {
+  --color-bg:           #0d0d1a;
+  --color-surface:      #16213e;
+  --color-surface-2:    #1a2744;
+  --color-border:       #1e3060;
+  --color-border-light: #2a4080;
+
+  --color-text:         #e8e8f0;
+  --color-text-muted:   #7a8aaa;
+  --color-text-dim:     #4a5570;
+
+  --color-red:          #cc0000;
+  --color-red-dark:     #8b0000;
+  --color-yellow:       #ffde00;
+  --color-blue:         #3b4cca;
+  --color-blue-light:   #6890f0;
+  --color-green:        #4caf50;
+  --color-orange:       #ff9800;
+  --color-purple:       #9c27b0;
+
+  // HP bar colours
+  --color-hp-high:      #44cc44;
+  --color-hp-mid:       #f0c000;
+  --color-hp-low:       #cc0000;
+
+  // Pokémon type colours
+  --type-normal:    #a8a878;
+  --type-fire:      #f08030;
+  --type-water:     #6890f0;
+  --type-electric:  #f8d030;
+  --type-grass:     #78c850;
+  --type-ice:       #98d8d8;
+  --type-fighting:  #c03028;
+  --type-poison:    #a040a0;
+  --type-ground:    #e0c068;
+  --type-flying:    #a890f0;
+  --type-psychic:   #f85888;
+  --type-bug:       #a8b820;
+  --type-rock:      #b8a038;
+  --type-ghost:     #705898;
+  --type-dragon:    #7038f8;
+  --type-dark:      #705848;
+  --type-steel:     #b8b8d0;
+  --type-fairy:     #ee99ac;
+
+  // Spacing scale
+  --space-xs:  4px;
+  --space-sm:  8px;
+  --space-md:  16px;
+  --space-lg:  24px;
+  --space-xl:  40px;
+  --space-2xl: 64px;
+
+  // Radius
+  --radius-sm:  6px;
+  --radius-md:  10px;
+  --radius-lg:  16px;
+  --radius-xl:  24px;
+  --radius-full: 9999px;
+
+  // Transitions
+  --transition-fast:   150ms ease;
+  --transition-normal: 250ms ease;
+  --transition-slow:   400ms ease;
+
+  // Shadows
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.6);
+  --shadow-glow-red:    0 0 20px rgba(204, 0, 0, 0.4);
+  --shadow-glow-blue:   0 0 20px rgba(59, 76, 202, 0.4);
+  --shadow-glow-yellow: 0 0 20px rgba(255, 222, 0, 0.3);
+
+  // Z-index layers
+  --z-base:    0;
+  --z-above:   10;
+  --z-overlay: 100;
+  --z-modal:   200;
+  --z-toast:   300;
+}
+
+// ── Reset ────────────────────────────────────
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+// ── Base ─────────────────────────────────────
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+
+  // Subtle grid texture
+  background-image:
+    radial-gradient(ellipse at 20% 20%, rgba(59, 76, 202, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 80%, rgba(204, 0, 0, 0.06) 0%, transparent 60%);
+}
+
+// ── Typography ───────────────────────────────
+h1, h2, h3, h4, h5, h6 {
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-blue-light);
+  text-decoration: none;
+  &:hover { text-decoration: underline; }
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+img { display: block; }
+
+// ── Scrollbar ────────────────────────────────
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--color-bg); }
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-light);
+  border-radius: var(--radius-full);
+  &:hover { background: var(--color-text-muted); }
+}
+
+// ── Utility Classes ──────────────────────────
+.visually-hidden {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.capitalize { text-transform: capitalize; }
+
+// ── Type Badge ───────────────────────────────
+// Used by the TypeBadgeComponent across all screens
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: white;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.4);
+
+  &.type-normal   { background: var(--type-normal); }
+  &.type-fire     { background: var(--type-fire); }
+  &.type-water    { background: var(--type-water); }
+  &.type-electric { background: var(--type-electric); color: #333; }
+  &.type-grass    { background: var(--type-grass); }
+  &.type-ice      { background: var(--type-ice); color: #333; }
+  &.type-fighting { background: var(--type-fighting); }
+  &.type-poison   { background: var(--type-poison); }
+  &.type-ground   { background: var(--type-ground); color: #333; }
+  &.type-flying   { background: var(--type-flying); }
+  &.type-psychic  { background: var(--type-psychic); }
+  &.type-bug      { background: var(--type-bug); }
+  &.type-rock     { background: var(--type-rock); }
+  &.type-ghost    { background: var(--type-ghost); }
+  &.type-dragon   { background: var(--type-dragon); }
+  &.type-dark     { background: var(--type-dark); }
+  &.type-steel    { background: var(--type-steel); color: #333; }
+  &.type-fairy    { background: var(--type-fairy); }
+}
+
+// ── Animations ───────────────────────────────
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%       { transform: translateX(-8px); }
+  40%       { transform: translateX(8px); }
+  60%       { transform: translateX(-5px); }
+  80%       { transform: translateX(5px); }
+}
+
+@keyframes faint {
+  0%   { opacity: 1; transform: translateY(0) rotate(0deg); }
+  100% { opacity: 0; transform: translateY(40px) rotate(-15deg); }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.5; }
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideInRight {
+  from { opacity: 0; transform: translateX(30px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.animate-fade-in      { animation: fadeIn 300ms ease forwards; }
+.animate-shake        { animation: shake 400ms ease; }
+.animate-faint        { animation: faint 600ms ease forwards; }
+.animate-pulse        { animation: pulse 1s ease infinite; }
+.animate-slide-left   { animation: slideInLeft 300ms ease forwards; }
+.animate-slide-right  { animation: slideInRight 300ms ease forwards; }
